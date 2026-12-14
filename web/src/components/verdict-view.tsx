@@ -196,9 +196,11 @@ export function VerdictView({ v, uploaded = false, qr = null, extra }: { v: Verd
                 <Fact label="Network">Solana {d.cluster}</Fact>
               </dl>
               <div className="mt-5 flex flex-wrap gap-2">
-                <a className="btn btn-primary h-10 text-sm" href={`/api/v1/statements/${v.account}/pdf`} target="_blank" rel="noreferrer">
-                  Download PDF
-                </a>
+                {v.status !== "unanchored" && (
+                  <a className="btn btn-primary h-10 text-sm" href={`/api/v1/statements/${v.account}/pdf`} target="_blank" rel="noreferrer">
+                    Download PDF
+                  </a>
+                )}
                 <a className="btn btn-ghost h-10 text-sm" href={`/api/v1/statements/${v.account}?format=document`} download={`doxxi-${v.account.slice(0, 8)}.json`}>
                   Statement JSON
                 </a>

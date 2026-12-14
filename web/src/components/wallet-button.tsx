@@ -2,8 +2,13 @@
 
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { shortAddr } from "@/lib/constants";
+
+// False during SSR and hydration, true afterwards. Wallet extensions only exist in the
+// browser, so anything that depends on them must wait for this or hydration mismatches.
+const noop = () => () => {};
+const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
 
 export function WalletButton({ className = "btn btn-ghost", label = "Connect wallet" }: { className?: string; label?: string }) {
   // WalletProvider has autoConnect on, so select() is enough to start the connection.
@@ -12,13 +17,14 @@ export function WalletButton({ className = "btn btn-ghost", label = "Connect wal
   const [menu, setMenu] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const hydrated = useHydrated();
 
   useEffect(() => {
     if (open) dialog.current?.showModal();
     else dialog.current?.close();
   }, [open]);
 
-  if (publicKey) {
+  if (hydrated && publicKey) {
     return (
       <div className="relative">
         <button className={className} onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
@@ -48,15 +54,15 @@ export function WalletButton({ className = "btn btn-ghost", label = "Connect wal
     );
   }
 
-  const available = wallets.filter(
-    (w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable,
-  );
+  const available = hydrated
+    ? wallets.filter((w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable)
+    : [];
 
   return (
     <>
-      <button className={className} onClick={() => setOpen(true)} disabled={connecting}>
-        {connecting ? <span className="spinner" aria-hidden /> : null}
-        {connecting ? "Connecting" : label}
+      <button className={className} onClick={() => setOpen(true)} disabled={hydrated && connecting}>
+        {hydrated && connecting ? <span className="spinner" aria-hidden /> : null}
+        {hydrated && connecting ? "Connecting" : label}
       </button>
       <dialog
         ref={dialog}
@@ -87,7 +93,7 @@ export function WalletButton({ className = "btn btn-ghost", label = "Connect wal
               </li>
             ))}
           </ul>
-          {available.length === 0 && (
+          {hydrated && available.length === 0 && (
             <p className="mt-4 text-sm">
               No Solana wallet found in this browser.{" "}
               <a className="font-semibold text-stamp underline" href="https://phantom.com/download" target="_blank" rel="noreferrer">
