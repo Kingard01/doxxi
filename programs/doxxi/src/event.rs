@@ -13,7 +13,7 @@ pub struct StatementIssued {
     pub statement_id: u64,
     pub doc_hash: [u8; 32],
     pub total_minor: u64,
-    pub currency: [u8; 3],
+    pub currency: String,
 }
 
 #[event]

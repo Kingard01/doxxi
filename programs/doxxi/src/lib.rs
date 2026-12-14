@@ -55,14 +55,8 @@ pub mod doxxi {
 
     /// Anchor an income statement. Requires both the earner and the current issuer to sign.
     pub fn issue_statement(ctx: Context<IssueStatement>, args: IssueStatementArgs) -> Result<()> {
-        require!(
-            args.period_end > args.period_start,
-            DoxxiError::InvalidPeriod
-        );
-        require!(
-            args.currency.iter().all(|c| c.is_ascii_uppercase()),
-            DoxxiError::InvalidCurrency
-        );
+        require!(args.currency.len() == 3, DoxxiError::InvalidCurrency);
+        require!(args.period_end > args.period_start, DoxxiError::InvalidPeriod);
         require!(
             args.confirmed_count <= args.line_count,
             DoxxiError::InvalidCounts
@@ -84,7 +78,7 @@ pub mod doxxi {
             statement_id: s.statement_id,
             doc_hash: s.doc_hash,
             total_minor: s.total_minor,
-            currency: s.currency,
+            currency: s.currency.clone(),
         });
         Ok(())
     }

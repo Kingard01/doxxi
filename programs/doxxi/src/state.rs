@@ -19,7 +19,8 @@ pub struct Statement {
     pub period_start: i64,
     pub period_end: i64,
     /// ISO-4217 code, e.g. b"NGN"
-    pub currency: [u8; 3],
+    #[max_len(3)]
+    pub currency: String,
     /// Total income in minor units of `currency` (x100).
     pub total_minor: u64,
     pub line_count: u16,
@@ -80,7 +81,8 @@ pub struct IssueStatementArgs {
     pub statement_id: u64,
     pub period_start: i64,
     pub period_end: i64,
-    pub currency: [u8; 3],
+    // #[max_len(3)]
+    pub currency: String,
     pub total_minor: u64,
     pub line_count: u16,
     pub confirmed_count: u16,
