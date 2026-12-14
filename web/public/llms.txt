@@ -1,0 +1,13 @@
+# Doxxi
+
+> Verifiable income statements for people paid onchain. Doxxi reads payments into a Solana wallet, values each one in a local fiat currency at the moment it arrived (CoinGecko coin prices, or CoinGecko onchain DEX pool prices for long-tail tokens), excludes non-income (own wallets, swaps, dust, round-trips), and anchors a SHA-256 of the statement on Solana, co-signed by the earner and the Doxxi issuer.
+
+## API
+- [OpenAPI spec](/api/v1/openapi.json): full machine-readable description.
+- POST /api/v1/verify/threshold — $0.10 USDC. Pass/fail: did a wallet earn >= monthlyMin in each of the last N months? No amounts disclosed.
+- POST /api/v1/verify/income — $0.25 USDC. Income totals, monthly breakdown, trust mix, price quality, confidence score.
+- GET /api/v1/statements/{account} — free. Verify a statement against its onchain record.
+- POST /api/mcp — MCP server (Streamable HTTP) with tools verify_statement, check_income_threshold, income_report.
+
+## Payment
+Paid endpoints accept `Authorization: Bearer <api key>`, or HTTP 402 pay-per-call: the 402 body (x402 shape, scheme "solana-pay-reference") gives amount, USDC mint, payTo and a reference key. Transfer USDC with the reference attached as a read-only key, then retry with `X-PAYMENT: base64(JSON{token, signature})`. Add `"demo": true` to any paid request to test for free with synthetic data.

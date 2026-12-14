@@ -1,0 +1,327 @@
+@import "tailwindcss";
+
+/*
+  Doxxi design system — "notarised paper, modern product".
+  The statement itself is the hero object: a printed pay stub on security paper (guilloche, perforation,
+  violet office stamp). Everything around it is a calm, white, precise product UI so the document reads
+  as the thing that matters. Deep ink-green bands give drama without the generic black-and-neon look.
+*/
+
+@theme {
+  --color-paper: #eef2ec;
+  --color-paper-2: #e4eae2;
+  --color-surface: #ffffff;
+  --color-sheet: #f9fbf7;
+  --color-ink: #0f1f18;
+  --color-ink-2: #4a5d53;
+  --color-ink-3: #84968b;
+  --color-line: #dfe7e0;
+  --color-rule: #c9d6cc;
+  --color-guilloche: #a9c2b3;
+  --color-stamp: #5b3df5;
+  --color-stamp-2: #4a2fe0;
+  --color-stamp-soft: #ece8ff;
+  --color-known: #0e7c66;
+  --color-known-soft: #dcf1ea;
+  --color-alert: #c2410c;
+  --color-alert-soft: #fbe6da;
+  --color-warn: #8a6110;
+  --color-warn-soft: #f7eed3;
+  --color-night: #0f1f18;
+  --color-night-2: #183027;
+  --color-night-3: #24402f;
+
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-doc: 6px;
+  --radius-ui: 10px;
+  --radius-card: 18px;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-variation-settings: "wdth" 100;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--color-stamp-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-stamp);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .type-display {
+    font-variation-settings: "wdth" 125;
+    font-weight: 780;
+    letter-spacing: -0.03em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .type-wide {
+    font-variation-settings: "wdth" 116;
+    font-weight: 650;
+    letter-spacing: -0.012em;
+  }
+  .type-figure {
+    font-variation-settings: "wdth" 80;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .tnum {
+    font-feature-settings: "tnum" 1, "lnum" 1;
+  }
+  .type-mono {
+    font-family: var(--font-mono);
+    font-size: 0.8125em;
+    letter-spacing: 0;
+  }
+
+  /* Surfaces */
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    box-shadow: 0 1px 2px rgba(15, 31, 24, 0.04), 0 10px 30px -18px rgba(15, 31, 24, 0.18);
+  }
+  .doc {
+    background: var(--color-sheet);
+    border-radius: var(--radius-doc);
+    box-shadow:
+      0 1px 0 rgba(15, 31, 24, 0.06),
+      0 30px 60px -30px rgba(15, 31, 24, 0.45),
+      0 12px 24px -16px rgba(15, 31, 24, 0.2);
+  }
+  .guilloche {
+    background-color: var(--color-sheet);
+    background-image: url("/guilloche.svg");
+    background-size: 560px 280px;
+  }
+  .perforated {
+    position: relative;
+  }
+  .perforated::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -7px;
+    height: 14px;
+    background: radial-gradient(circle at 7px 7px, var(--perf-bg, var(--color-paper)) 4.5px, transparent 5px) repeat-x;
+    background-size: 18px 14px;
+  }
+
+  /* The rubber stamp */
+  .stamp {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.5rem 0.9rem 0.45rem;
+    border: 2.5px solid currentColor;
+    border-radius: 7px;
+    color: var(--color-stamp);
+    font-variation-settings: "wdth" 125;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+    text-align: center;
+    transform: rotate(-7deg);
+    mix-blend-mode: multiply;
+  }
+  .stamp-land {
+    animation: stamp-land 560ms cubic-bezier(0.2, 0.9, 0.3, 1.25) 500ms both;
+  }
+
+  /* Controls */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding: 0 1.15rem;
+    border-radius: var(--radius-ui);
+    font-weight: 620;
+    font-variation-settings: "wdth" 106;
+    white-space: nowrap;
+    transition: background-color 150ms, color 150ms, box-shadow 150ms, transform 80ms;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn-primary {
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-night-3);
+  }
+  .btn-stamp {
+    background: var(--color-stamp);
+    color: #fff;
+    box-shadow: 0 8px 20px -10px rgba(91, 61, 245, 0.8);
+  }
+  .btn-stamp:hover:not(:disabled) {
+    background: var(--color-stamp-2);
+  }
+  .btn-ghost {
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-rule);
+    color: var(--color-ink);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 1px var(--color-ink-3);
+  }
+  .btn-quiet {
+    color: var(--color-ink-2);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    color: var(--color-ink);
+    background: var(--color-paper-2);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+  }
+
+  .field {
+    height: 2.75rem;
+    width: 100%;
+    padding: 0 0.9rem;
+    border-radius: var(--radius-ui);
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-rule);
+    color: var(--color-ink);
+    font-size: 16px;
+    transition: box-shadow 120ms;
+  }
+  .field:hover {
+    box-shadow: inset 0 0 0 1px var(--color-ink-3);
+  }
+  .field:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--color-stamp), 0 0 0 4px var(--color-stamp-soft);
+  }
+  .field-label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink-2);
+  }
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--color-paper-2);
+  }
+  .seg > button {
+    height: 2.25rem;
+    border-radius: 9px;
+    font-size: 0.875rem;
+    font-weight: 620;
+    color: var(--color-ink-2);
+    transition: background-color 120ms, color 120ms;
+  }
+  .seg > button[aria-pressed="true"] {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: 0 1px 2px rgba(15, 31, 24, 0.1);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 1.75rem;
+    padding: 0 0.65rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .kbd-row > * + * {
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+@keyframes stamp-land {
+  0% {
+    opacity: 0;
+    transform: rotate(-18deg) scale(2);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(-6deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-7deg) scale(1);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) rotate(var(--tilt, 0deg));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+}
+.rise {
+  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 700ms linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.skeleton {
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--color-paper-2) 25%, var(--color-paper) 50%, var(--color-paper-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}

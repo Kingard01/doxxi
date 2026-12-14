@@ -1,0 +1,4 @@
+{
+  "_note": "Curated registry of recognised payer wallets (DAO treasuries, bounty escrows, payroll programs). Add entries as { \"<address>\": \"Label\" } only after verifying the address from the organisation's own published sources. Transfers sent by Squads multisigs are recognised automatically.",
+  "payers": {}
+}
