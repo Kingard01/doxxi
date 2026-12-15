@@ -19,7 +19,7 @@ export const env = {
   coingeckoApiKey: e("COINGECKO_API_KEY") ?? "",
   coingeckoPlan: (e("COINGECKO_PLAN") ?? "pro") as "pro" | "demo",
   cluster: PUBLIC_CLUSTER,
-  rpcUrl: e("RPC_URL") ?? PUBLIC_RPC_URL,
+  rpcUrl: clusterRpc(e("RPC_URL")),
   programId: PROGRAM_ID,
   issuerSecret: e("DOXXI_ISSUER_SECRET") ?? "",
   treasury: e("DOXXI_TREASURY") ?? "",
@@ -34,7 +34,7 @@ export const env = {
     .map((s) => s.trim())
     .filter(Boolean),
   publicBaseUrl: e("PUBLIC_BASE_URL") ?? "http://localhost:3000",
-  upstashUrl: e("UPSTASH_REDIS_REST_URL") ?? "",
+  upstashUrl: upstashRestUrl(e("UPSTASH_REDIS_REST_URL") ?? ""),
   upstashToken: e("UPSTASH_REDIS_REST_TOKEN") ?? "",
   /** Optional Blockscout API key (raises rate limits) and per-chain host overrides, e.g. BLOCKSCOUT_BASE_URL. */
   blockscoutApiKey: e("BLOCKSCOUT_API_KEY") ?? "",
@@ -61,3 +61,31 @@ export function issuerKeypair(): Keypair | null {
 export const historyProvider = (): "helius" | "rpc" => (env.heliusApiKey ? "helius" : "rpc");
 export const liveDataAvailable = () => true;
 export const livePricesAvailable = () => Boolean(env.coingeckoApiKey);
+
+/**
+ * Upstash's console also shows a TCP form (`redis-cli --tls -u redis://default:<pw>@host:6379`
+ * or `rediss://…`). The REST client needs `https://host`, so accept either and normalise.
+ */
+export function upstashRestUrl(raw: string): string {
+  const v = raw.trim();
+  if (!v || /^https:\/\/[^\s]+$/.test(v)) return v;
+  const host = v.match(/rediss?:\/\/[^@\s]*@([^:/\s]+)/)?.[1] ?? v.match(/^([a-z0-9-]+\.upstash\.io)/i)?.[1];
+  return host ? `https://${host}` : v;
+}
+
+/**
+ * RPC for the cluster statements live on (PUBLIC_CLUSTER). A URL that names another cluster
+ * (e.g. a Helius *mainnet* URL while the app runs on devnet) would stamp transactions with a
+ * blockhash the cluster doesn't know ("Blockhash not found"; wallets flag them as mainnet
+ * transactions), so it is ignored in favour of the public RPC. Mainnet history uses
+ * MAINNET_RPC_URL / HELIUS_API_KEY instead.
+ */
+export function clusterRpc(url: string | undefined): string {
+  if (!url) return PUBLIC_RPC_URL;
+  const other = PUBLIC_CLUSTER === "devnet" ? /mainnet/i : /devnet|testnet/i;
+  if (other.test(url)) {
+    console.warn(`RPC_URL points at a different cluster than ${PUBLIC_CLUSTER}; using ${PUBLIC_RPC_URL} instead`);
+    return PUBLIC_RPC_URL;
+  }
+  return url;
+}

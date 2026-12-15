@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Notice } from "@/components/ui";
+import { readJson } from "@/lib/read-json";
 
 /** Paste a link/account, or upload a statement JSON to check it against the chain. */
 export function VerifyForm() {
@@ -28,7 +29,7 @@ export function VerifyForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ document }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.error ?? "That file isn't a Doxxi statement.");
       sessionStorage.setItem("doxxi:uploaded-verdict", JSON.stringify(json));
       router.push(`/verify/uploaded`);

@@ -38,4 +38,4 @@ export const POST = handle(async (req: Request) => {
 });
 
 /** Scans on a public RPC can take a while for busy wallets. */
-export const maxDuration = 60;
+export const maxDuration = 300;

@@ -62,8 +62,10 @@ export function coinByMint(mint: string, platform = "solana"): Promise<CoinInfo 
 /** Historical coin prices in `vs` between two unix-second timestamps. */
 export function coinSeries(id: string, vs: string, from: number, to: number): Promise<Series> {
   // Round the window to the hour so repeated scans share a cache entry.
-  const f = Math.floor((from - 2 * 86400) / 3600) * 3600;
+  let f = Math.floor((from - 2 * 86400) / 3600) * 3600;
   const t = Math.ceil((to + 86400) / 3600) * 3600;
+  // The Demo plan refuses (401) any range reaching back more than 365 days.
+  if (env.coingeckoPlan === "demo") f = Math.max(f, Math.ceil((Date.now() / 1000 - 364 * 86400) / 3600) * 3600);
   return cached(`cg:range:${id}:${vs}:${f}:${t}`, 3600, async () => {
     const r = await cg<{ prices: Series }>(
       `/coins/${id}/market_chart/range?vs_currency=${vs.toLowerCase()}&from=${f}&to=${t}`,

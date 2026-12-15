@@ -9,6 +9,7 @@ import { explorerTx, shortAddr } from "@/lib/constants";
 import { formatMoney } from "@/lib/currencies";
 import { confirmPaymentIx } from "@/lib/program";
 import { CATEGORIES, type Category, type IncomeLine } from "@/lib/types";
+import { readJson } from "@/lib/read-json";
 
 const PER_TX = 5;
 
@@ -36,7 +37,7 @@ export function ConfirmPayments() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ payer: publicKey.toBase58(), earner: earner.trim(), from: to - 365 * 86400, to, demo }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.error ?? "Could not load payments");
       setLines(json.lines);
       setPicked({});

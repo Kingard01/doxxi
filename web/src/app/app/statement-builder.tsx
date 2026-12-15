@@ -12,10 +12,11 @@ import { ConfidenceRing, GradeBadge, Notice, Stepper, TokenAvatar, TRUST_META, T
 import { WalletButton } from "@/components/wallet-button";
 import { applySelections, summarize, type Selection } from "@/lib/classify";
 import { addressUrl, CHAIN_LIST, CHAINS, familyOfAddress, isEvm, normalizeAddress, ownershipMessage, txUrl, type ChainId } from "@/lib/chains";
-import { explorerTx, shortAddr } from "@/lib/constants";
+import { explorerTx, PUBLIC_CLUSTER, shortAddr } from "@/lib/constants";
 import { CURRENCIES, formatMoney } from "@/lib/currencies";
 import { confidenceScore, scoreLabel } from "@/lib/score";
 import { CATEGORIES, EXCLUSION_LABELS, type Category, type IncomeLine, type ScanResult, type Trust } from "@/lib/types";
+import { readJson } from "@/lib/read-json";
 
 const PERIODS = [
   { id: "3", label: "3 months", days: 91 },
@@ -127,7 +128,7 @@ export function StatementBuilder() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ chain: ch, address: addr, from, to, currency: cur, ownWallets, demo: useDemo }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.error ?? `Scan failed (${res.status})`);
       setScan(json as ScanResult);
     } catch (e) {
@@ -194,7 +195,7 @@ export function StatementBuilder() {
           ...signer,
         }),
       });
-      const json = await res.json();
+      const json = await readJson(res);
       if (!res.ok) throw new Error(json.error ?? `Could not build the statement (${res.status})`);
       if (!json.transaction) {
         setPhase({ kind: "done", account: json.account, sig: null, demo: true });
@@ -202,6 +203,16 @@ export function StatementBuilder() {
       }
       if (!publicKey) throw new Error("Connect a Solana wallet to sign the statement.");
       if (!isEvm(scan.chain) && publicKey.toBase58() !== scan.address) throw new Error("Connect the wallet you scanned — only its owner can sign this statement.");
+      // The signer pays the fee and ~0.003 SOL rent for the statement account. Wallets report an
+      // empty balance only as a vague simulation failure, so check first and say what to do.
+      const lamports = await connection.getBalance(publicKey, "confirmed");
+      if (lamports < 5_000_000) {
+        const net = PUBLIC_CLUSTER === "devnet" ? "devnet " : "";
+        throw new Error(
+          `${shortAddr(publicKey.toBase58())} has ${(lamports / 1e9).toFixed(4)} ${net}SOL. Issuing needs about 0.005 ${net}SOL for the fee and storage.` +
+            (net ? " Mainnet SOL doesn't count. Get free devnet SOL at faucet.solana.com, and set your wallet to Devnet." : ""),
+        );
+      }
       const tx = Transaction.from(Buffer.from(json.transaction, "base64"));
       setPhase({ kind: "signing" });
       let sig: string;
