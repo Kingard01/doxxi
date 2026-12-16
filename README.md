@@ -1,4 +1,4 @@
-# Doxxi — proof of income for people paid onchain
+# [Doxxi](https://web-coral-theta-durpdiuw6o.vercel.app/) — proof of income for people paid onchain
 
 People who earn in USDC, SOL and long-tail tokens can't prove their income to a landlord, bank, visa office or loan app. Doxxi turns a wallet's history into an **income statement in local currency** (NGN, INR, THB, PHP, …), with every payment valued **at the moment it arrived**, and anchors the statement's fingerprint on Solana so anyone can check it.
 
