@@ -7,6 +7,7 @@ import { decodeStatement, issueStatementIx, statementPda, type StatementAccount 
 import { buildDocument, hashDocument, hexToBytes } from "@/lib/statement";
 import type { StatementDocument, StatementSubject, StoredStatement } from "@/lib/types";
 import { env, issuerKeypair, programPk } from "./config";
+import { loadReport, verifyReport } from "./reports";
 import { scanIncome, ScanError, type ScanParams } from "./scan";
 import { store } from "./store";
 
@@ -139,7 +140,8 @@ export async function finalizeStatement(account: string, txSignature: string): P
   return next;
 }
 
-export type VerdictStatus = "valid" | "tampered" | "revoked" | "unanchored" | "demo" | "not_found";
+/** "report": a genuine, unaltered third-party wallet report (signed by Doxxi, not by the wallet's owner). */
+export type VerdictStatus = "valid" | "tampered" | "revoked" | "unanchored" | "demo" | "report" | "not_found";
 
 export interface Check {
   id: string;
@@ -157,6 +159,12 @@ export interface Verdict {
   computedHash: string | null;
   onchain: (Omit<StatementAccount, "statementId" | "totalMinor"> & { statementId: string; totalMinor: string }) | null;
   txSignature: string | null;
+  /** Third-party reports only. */
+  report?: {
+    issuerSignature: string;
+    payment: { signature: string; asset: "USDC" | "SOL"; payer: string } | null;
+    createdAt: number;
+  };
 }
 
 const serializeOnchain = (o: StatementAccount | null): Verdict["onchain"] =>
@@ -167,6 +175,8 @@ const serializeOnchain = (o: StatementAccount | null): Verdict["onchain"] =>
  * so verification does not depend on trusting Doxxi's database, only the chain.
  */
 export async function verifyStatement(account: string, document?: StatementDocument): Promise<Verdict> {
+  const report = await loadReport(account);
+  if (report) return verifyReport(account, report, document);
   const stored = await loadStatement(account);
   const doc = document ?? stored?.document ?? null;
   const computedHash = doc ? await hashDocument(doc) : null;

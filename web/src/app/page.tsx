@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PRICES_USDC, usd } from "@/lib/prices";
 import { DoxxiSheet, type DoxxiRow } from "@/components/doxxi-sheet";
 import { GradeBadge, TRUST_META } from "@/components/ui";
 import { GRADE_INFO } from "@/lib/pricing-core";
@@ -285,7 +286,7 @@ export default function Home() {
 { "wallet": "9xQe…VFin", "currency": "NGN",
   "monthlyMin": 500000, "months": 3 }
 
-← 402 Payment Required · 0.10 USDC
+← 402 Payment Required · ${PRICES_USDC.threshold.toFixed(2)} USDC
 
 POST again with X-PAYMENT: <proof>
 
@@ -302,7 +303,7 @@ POST again with X-PAYMENT: <proof>
           {[
             { who: "If you earn", price: "Free", text: "Previews and anchored statements are free in beta. You pay the Solana fee and about 0.002 SOL rent." },
             { who: "If someone hands you a statement", price: "Free", text: "Scan the QR or open the link. Checking a statement never costs anything." },
-            { who: "If you check wallets at scale", price: "$0.10–$0.25", text: "Per request in USDC, paid by your software over HTTP 402 — or a monthly API key." },
+            { who: "If you check wallets at scale", price: `${usd(PRICES_USDC.threshold)}–${usd(PRICES_USDC.report)}`, text: `Per request in USDC or SOL, paid by your software over HTTP 402, or a monthly API key. A printable report for any wallet is ${usd(PRICES_USDC.report)}.` },
           ].map((p) => (
             <div key={p.who} className="card p-6">
               <h3 className="type-wide text-lg">{p.who}</h3>

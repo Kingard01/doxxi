@@ -162,6 +162,14 @@ export interface StatementDocument {
     confirmedCount: number;
   };
   methodology: string;
+  /**
+   * "report": a paid third-party wallet report. Anyone can buy one for any wallet, so the wallet's owner did not
+   * sign it and nothing is written onchain; `account` is then a random report id, `earner` the wallet reported on
+   * (on `chain`), and the Doxxi issuer key signs the document hash instead. Absent on statements.
+   */
+  kind?: "report";
+  /** Reports only: the chain of the wallet in `earner`. */
+  chain?: ChainId;
 }
 
 export interface StatementSubject {
@@ -176,5 +184,16 @@ export interface StoredStatement {
   hash: string; // hex sha256
   status: "draft" | "anchored" | "demo";
   txSignature: string | null;
+  createdAt: number;
+}
+
+/** A paid third-party wallet report (see StatementDocument.kind). */
+export interface StoredReport {
+  document: StatementDocument;
+  hash: string; // hex sha256 of the canonical document
+  /** Ed25519 signature by the Doxxi issuer key over the 32 hash bytes, base58. */
+  issuerSignature: string;
+  payment: { signature: string; asset: "USDC" | "SOL"; payer: string } | null;
+  via: "payment" | "api_key" | "demo";
   createdAt: number;
 }

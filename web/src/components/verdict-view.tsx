@@ -9,9 +9,17 @@ import { TRUST_META } from "./ui";
 
 const fmtDate = (ts: number) => new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-function headline(v: Verdict): { title: string; body: string; tone: "ok" | "warn" | "bad" } {
+function headline(v: Verdict): { title: string; body: string; tone: "ok" | "warn" | "bad" | "info" } {
   const demo = v.document?.dataSource === "demo";
   switch (v.status) {
+    case "report":
+      return demo
+        ? { title: "Demo wallet report.", body: "A genuine Doxxi report, but built from made-up data for demonstration.", tone: "warn" }
+        : {
+            title: "Genuine third-party wallet report.",
+            body: "Doxxi prepared this report from public chain data and signed it, and it hasn't been changed. The wallet's owner didn't sign it, so it shows what the wallet received, not who controls it.",
+            tone: "info",
+          };
     case "valid":
       return demo
         ? { title: "Genuine, but built from demo data.", body: "The record on Solana matches, but the payments in it are made up for demonstration.", tone: "warn" }
@@ -39,6 +47,7 @@ function stampFor(v: Verdict): StampKind | null {
   if (v.status === "revoked") return "revoked";
   if (v.status === "demo") return "demo";
   if (v.status === "unanchored") return "draft";
+  if (v.status === "report") return v.document?.dataSource === "demo" ? "demo" : "report";
   return null;
 }
 
@@ -48,10 +57,14 @@ export function VerdictView({ v, uploaded = false, qr = null, extra }: { v: Verd
   const tone =
     h.tone === "ok"
       ? { box: "bg-stamp text-white", icon: "✓", sub: "text-white/80" }
-      : h.tone === "warn"
-        ? { box: "bg-warn-soft text-warn", icon: "!", sub: "text-warn/80" }
-        : { box: "bg-alert text-white", icon: "✕", sub: "text-white/85" };
+      : h.tone === "info"
+        ? { box: "bg-ink text-white", icon: "i", sub: "text-white/80" }
+        : h.tone === "warn"
+          ? { box: "bg-warn-soft text-warn", icon: "!", sub: "text-warn/80" }
+          : { box: "bg-alert text-white", icon: "✕", sub: "text-white/85" };
   const live = d?.dataSource === "live";
+  const isReport = d?.kind === "report";
+  const walletChain = d?.subject?.chain ?? d?.chain ?? "solana";
   const passed = v.checks.filter((c) => c.ok === true).length;
 
   return (
@@ -82,7 +95,7 @@ export function VerdictView({ v, uploaded = false, qr = null, extra }: { v: Verd
           <div>
             <DoxxiSheet
               earner={d.subject?.address ?? d.earner}
-              chainName={chainName(d.subject?.chain ?? "solana")}
+              chainName={chainName(walletChain)}
               period={`${fmtDate(d.period.start)} – ${fmtDate(d.period.end)} · valued in ${d.currency}`}
               currency={d.currency}
               total={Number(d.totals.total)}
@@ -151,6 +164,49 @@ export function VerdictView({ v, uploaded = false, qr = null, extra }: { v: Verd
 
             {extra}
 
+            {isReport ? (
+              <div className="card p-5">
+                <h2 className="type-wide text-lg">About this report</h2>
+                <dl className="mt-3 space-y-3 text-sm">
+                  <Fact label={`Wallet (${chainName(walletChain)})`}>
+                    {live ? (
+                      <a className="type-mono break-all hover:underline" href={addressUrl(walletChain, d.earner)} target="_blank" rel="noreferrer">
+                        {d.earner}
+                      </a>
+                    ) : (
+                      <span className="type-mono break-all">{d.earner}</span>
+                    )}
+                  </Fact>
+                  <Fact label="Report id">
+                    <span className="type-mono break-all">{v.account}</span>
+                  </Fact>
+                  {v.report?.payment && (
+                    <Fact label={`Paid in ${v.report.payment.asset}`}>
+                      <a className="type-mono break-all hover:underline" href={explorerTx(v.report.payment.signature, d.cluster)} target="_blank" rel="noreferrer">
+                        {shortAddr(v.report.payment.signature, 10)}
+                      </a>
+                    </Fact>
+                  )}
+                  <Fact label="Signed by the Doxxi issuer">
+                    <span className="type-mono break-all">{d.issuer}</span>
+                  </Fact>
+                  <Fact label="Document fingerprint (SHA-256)">
+                    <span className="type-mono break-all">{v.computedHash}</span>
+                  </Fact>
+                </dl>
+                <p className="mt-4 text-xs text-ink-3">
+                  Anyone can buy a report for any wallet. To prove a wallet is theirs, its owner issues a signed Doxxi statement instead.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <a className="btn btn-primary h-10 text-sm" href={`/api/v1/statements/${v.account}/pdf`} target="_blank" rel="noreferrer">
+                    Download PDF
+                  </a>
+                  <a className="btn btn-ghost h-10 text-sm" href={`/api/v1/statements/${v.account}?format=document`} download={`doxxi-report-${v.account.slice(0, 8)}.json`}>
+                    Report JSON
+                  </a>
+                </div>
+              </div>
+            ) : (
             <div className="card p-5">
               <h2 className="type-wide text-lg">Record on Solana</h2>
               <dl className="mt-3 space-y-3 text-sm">
@@ -206,12 +262,15 @@ export function VerdictView({ v, uploaded = false, qr = null, extra }: { v: Verd
                 </a>
               </div>
             </div>
+            )}
 
             <details className="card p-5 text-sm text-ink-2">
-              <summary className="cursor-pointer font-semibold text-ink">How this statement was calculated</summary>
+              <summary className="cursor-pointer font-semibold text-ink">How this {isReport ? "report" : "statement"} was calculated</summary>
               <p className="mt-2 leading-relaxed">{d.methodology}</p>
               <p className="mt-2">
-                Check it without trusting Doxxi: download the JSON, hash it with SHA-256 after sorting keys, and compare it with the account on Solana Explorer — or upload it at{" "}
+                {isReport
+                  ? "Check it: download the JSON, hash it with SHA-256 after sorting keys, and check the Doxxi issuer's Ed25519 signature over that hash — or upload it at "
+                  : "Check it without trusting Doxxi: download the JSON, hash it with SHA-256 after sorting keys, and compare it with the account on Solana Explorer — or upload it at "}
                 <Link className="underline" href="/verify">
                   /verify
                 </Link>

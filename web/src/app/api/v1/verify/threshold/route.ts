@@ -14,7 +14,7 @@ const body = z.object({
   demo: z.boolean().default(false),
 });
 
-/** Paid ($0.10 USDC or API key). Answers yes/no without revealing amounts. */
+/** Paid (PRICES_USDC.threshold, in USDC or SOL, or an API key). Answers yes/no without revealing amounts. */
 export const POST = handle(async (req: Request) => {
   const raw = await parseBody(req.clone(), body);
   // Validate the wallet for its chain before taking payment.

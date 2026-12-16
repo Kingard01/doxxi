@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PRICES_USDC, usd } from "@/lib/prices";
 import { ApiConsole } from "./api-console";
 
 export const metadata: Metadata = { title: "API and agents" };
@@ -95,7 +96,7 @@ if (res.status === 402) {
       </section>
 
       <div className="mt-14">
-        <Endpoint method="POST" path="/api/v1/verify/threshold" price="$0.10 per call">
+        <Endpoint method="POST" path="/api/v1/verify/threshold" price={`${usd(PRICES_USDC.threshold)} per call`}>
           <p className="mt-3 max-w-2xl text-ink-2">
             Did the wallet earn at least <code className="type-mono">monthlyMin</code> in each of the last <code className="type-mono">months</code> full
             months? You get pass or fail per month and a confidence score. Amounts are never returned, so the earner&apos;s
@@ -114,7 +115,7 @@ if (res.status === 402) {
     "confidence": { "score": 84, "label": "High" } }`}</Code>
         </Endpoint>
 
-        <Endpoint method="POST" path="/api/v1/verify/income" price="$0.25 per call">
+        <Endpoint method="POST" path="/api/v1/verify/income" price={`${usd(PRICES_USDC.income)} per call`}>
           <p className="mt-3 max-w-2xl text-ink-2">
             The full picture for a period of up to 12 months: total and monthly income in the currency you ask for, the
             share confirmed by payers, the price quality of every token, and line items if you set <code className="type-mono">detail</code>.
@@ -127,6 +128,21 @@ if (res.status === 402) {
     "trust": { "payerConfirmedPct": 38.2, "knownPayerPct": 45.1, "selfDeclaredPct": 16.7 },
     "priceQuality": { "A": 91.3, "B": 7.9, "C": 0, "D": 0.8, "U": 0 },
     "confidence": { "score": 84, "label": "High" } }`}</Code>
+        </Endpoint>
+
+        <Endpoint method="POST" path="/api/v1/reports" price={`${usd(PRICES_USDC.report)} per report`}>
+          <p className="mt-3 max-w-2xl text-ink-2">
+            A printable report for any wallet, in USDC or SOL. It has the same figures, pricing and evidence as a statement, and the Doxxi issuer key signs it.
+            The wallet&apos;s owner doesn&apos;t sign it, so the report, its PDF and its verify page all say it&apos;s a third-party report that doesn&apos;t
+            prove who owns the wallet. Retrying with the same <code className="type-mono">X-PAYMENT</code> returns the same report.
+          </p>
+          <Code>{`{ "chain": "solana", "address": "9xQe…VFin",
+  "from": 1764547200, "to": 1780272000, "currency": "NGN" }
+
+← 402 · accepts: ${PRICES_USDC.report} USDC or the same in SOL
+
+→ { "id": "Gk3…", "url": ".../verify/Gk3…",
+    "pdf": ".../api/v1/statements/Gk3…/pdf" }`}</Code>
         </Endpoint>
 
         <Endpoint method="GET" path="/api/v1/statements/{account}" price="Free">

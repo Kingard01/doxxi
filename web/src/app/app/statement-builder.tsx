@@ -17,6 +17,7 @@ import { CURRENCIES, formatMoney } from "@/lib/currencies";
 import { confidenceScore, scoreLabel } from "@/lib/score";
 import { CATEGORIES, EXCLUSION_LABELS, type Category, type IncomeLine, type ScanResult, type Trust } from "@/lib/types";
 import { readJson } from "@/lib/read-json";
+import { ReportPurchase } from "./report-purchase";
 
 const PERIODS = [
   { id: "3", label: "3 months", days: 91 },
@@ -611,9 +612,22 @@ export function StatementBuilder() {
                   <li>3. The fingerprint is written to Solana (≈ 0.002 SOL rent).</li>
                 </ol>
                 {!walletMatches && publicKey && scan.dataSource === "live" && !scanEvm && (
-                  <p className="mt-3 text-xs text-warn">The connected wallet isn&apos;t the one you scanned. Only the owner can sign.</p>
+                  <p className="mt-3 text-xs text-warn">The connected wallet isn&apos;t the one you scanned. Only the owner can sign, but you can get a wallet report below.</p>
                 )}
               </div>
+              <ReportPurchase
+                disabled={summary.lineCount === 0 || busy || scanning}
+                request={{
+                  chain: scan.chain,
+                  address: scan.address,
+                  from: range.from,
+                  to: range.to,
+                  currency: scan.currency,
+                  ownWallets,
+                  demo: scan.dataSource === "demo",
+                  selections,
+                }}
+              />
             </aside>
           </div>
 

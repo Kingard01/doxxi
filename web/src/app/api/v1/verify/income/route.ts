@@ -5,7 +5,7 @@ import { incomeReport } from "@/lib/server/verify";
 
 const body = withScanChecks(z.object({ ...scanFields, detail: z.boolean().default(false) }));
 
-/** Paid ($0.25 USDC or API key). `demo: true` requests are free so integrators can test. */
+/** Paid (PRICES_USDC.income, in USDC or SOL, or an API key). `demo: true` requests are free so integrators can test. */
 export const POST = handle(async (req: Request) => {
   const p = await parseBody(req.clone(), body);
   requireLiveData(p.demo);

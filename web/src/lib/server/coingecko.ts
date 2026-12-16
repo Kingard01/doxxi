@@ -59,6 +59,14 @@ export function coinByMint(mint: string, platform = "solana"): Promise<CoinInfo 
   });
 }
 
+/** Current price of a listed coin in USD (cached for a minute). Null if CoinGecko has no price. */
+export function spotUsd(id: string): Promise<number | null> {
+  return cached(`cg:spot:${id}:${Math.floor(Date.now() / 60000)}`, 120, async () => {
+    const r = await cg<Record<string, { usd?: number }>>(`/simple/price?ids=${id}&vs_currencies=usd`);
+    return r?.[id]?.usd ?? null;
+  });
+}
+
 /** Historical coin prices in `vs` between two unix-second timestamps. */
 export function coinSeries(id: string, vs: string, from: number, to: number): Promise<Series> {
   // Round the window to the hour so repeated scans share a cache entry.

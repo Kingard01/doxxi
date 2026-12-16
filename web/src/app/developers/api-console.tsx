@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PRICES_USDC, usd } from "@/lib/prices";
 
 const DEMO_WALLET = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
 
@@ -56,7 +57,7 @@ export function ApiConsole() {
                 setRes(null);
               }}
             >
-              {k === "threshold" ? "Threshold · $0.10" : "Income · $0.25"}
+              {k === "threshold" ? `Threshold · ${usd(PRICES_USDC.threshold)}` : `Income · ${usd(PRICES_USDC.income)}`}
             </button>
           ))}
         </div>

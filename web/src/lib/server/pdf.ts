@@ -94,9 +94,10 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
   const cur = getCurrency(doc.currency);
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
-  pdf.setTitle(`Doxxi income statement ${doc.account}`);
+  const isReport = doc.kind === "report";
+  pdf.setTitle(`Doxxi ${isReport ? "wallet income report" : "income statement"} ${doc.account}`);
   pdf.setAuthor("Doxxi");
-  pdf.setSubject(`Verified income statement for ${doc.subject?.address ?? doc.earner}`);
+  pdf.setSubject(`${isReport ? "Third-party wallet income report" : "Verified income statement"} for ${doc.subject?.address ?? doc.earner}`);
   pdf.setCreator("Doxxi");
 
   const bytes = loadFontBytes();
@@ -110,7 +111,11 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
 
   const demo = doc.dataSource === "demo";
   const state =
-    v.status === "valid"
+    v.status === "report"
+      ? demo
+        ? { word: "Specimen", ring: "DEMONSTRATION DATA  •  THIRD-PARTY REPORT  •  ", color: AMBER, watermark: "Specimen", note: "Demonstration data. Not a real wallet history." }
+        : { word: "Report", ring: "THIRD-PARTY REPORT  •  NOT ATTESTED BY THE WALLET OWNER  •  ", color: INK2, watermark: null, note: "Third-party report. Not proof of wallet ownership." }
+      : v.status === "valid"
       ? demo
         ? { word: "Specimen", ring: "DEMONSTRATION DATA  •  ANCHORED ON SOLANA  •  ", color: AMBER, watermark: "Specimen", note: "Anchored on Solana, built from demonstration data." }
         : { word: "Verified", ring: `ANCHORED ON SOLANA ${doc.cluster.toUpperCase()}  •  DOXXI REGISTRY  •  `, color: GREEN, watermark: null, note: null }
@@ -191,8 +196,8 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
     }
     const wsize = state.word.length > 7 ? 13 : 15;
     text(p, state.word, cx - width(state.word, wsize, F.serifItalic) / 2, cy - 2, wsize, F.serifItalic, c);
-    if (state.word === "Verified") {
-      const sub = new Date((v.onchain?.createdAt ?? doc.generatedAt) * 1000).toISOString().slice(0, 10);
+    if (state.word === "Verified" || state.word === "Report") {
+      const sub = new Date((v.onchain?.createdAt ?? v.report?.createdAt ?? doc.generatedAt) * 1000).toISOString().slice(0, 10);
       text(p, sub, cx - width(sub, 5, F.mono) / 2, cy - 11, 5, F.mono, c);
     }
   };
@@ -201,7 +206,7 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
   const statementNo = `${doc.account.slice(0, 4)} ${doc.account.slice(4, 8)} ${doc.account.slice(-4)}`.toUpperCase();
   const issuedTs = v.onchain?.createdAt ?? doc.generatedAt;
   const microtext = (p: PDFPage, y: number) => {
-    const unit = "DOXXI VERIFIED INCOME STATEMENT  ";
+    const unit = isReport ? "DOXXI WALLET INCOME REPORT  " : "DOXXI VERIFIED INCOME STATEMENT  ";
     let s = "";
     while (width(s + unit, 2.3, F.medium) < CW) s += unit;
     text(p, s.trimEnd(), M, y, 2.3, F.medium, BRASS);
@@ -230,7 +235,7 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
     const ws = continued ? 20 : 26;
     text(p, "doxxi", M, top - 20, ws, F.serif, GREEN);
     p.drawCircle({ x: M + width("doxxi", ws, F.serif) + 3.5, y: top - 19.2, size: continued ? 2 : 2.5, color: BRASS });
-    label(p, "Statement no.", W - M - 150, top - 4);
+    label(p, isReport ? "Report no." : "Statement no.", W - M - 150, top - 4);
     text(p, statementNo, W - M - 150, top - 16, 8.5, F.monoMedium, INK);
     label(p, "Issued", W - M - 52, top - 4);
     text(p, shortDate(issuedTs), W - M - 52, top - 16, 8.5, F.regular, INK);
@@ -244,8 +249,8 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
   let y = H - 50 - 78;
 
   // ---------- title + seal
-  label(page, "Statement of verified income", M, y + 8, { color: BRASS, size: 6.8 });
-  text(page, "Income Statement", M, y - 30, 38, F.serif, INK);
+  label(page, isReport ? "Third-party report of wallet income" : "Statement of verified income", M, y + 8, { color: BRASS, size: 6.8 });
+  text(page, isReport ? "Wallet Income Report" : "Income Statement", M, y - 30, 38, F.serif, INK);
   text(page, `${longDate(doc.period.start)} – ${longDate(doc.period.end)}`, M, y - 50, 10.5, F.light, INK2);
   seal(page, W - M - 38, y - 22);
   y -= 84;
@@ -253,7 +258,7 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
   // ---------- hero figure
   hair(page, y + 8);
   y -= 14;
-  label(page, "Total verified income", M, y);
+  label(page, isReport ? "Total income received" : "Total verified income", M, y);
   label(page, `${titleCase(cur.name)}  •  ${cur.code}`, W - M, y, { align: "right" });
   y -= 52;
   const total = Number(doc.totals.total);
@@ -281,14 +286,23 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
 
   // ---------- particulars
   y -= 22;
-  const subjectChain = doc.subject ? chainName(doc.subject.chain) : "Solana";
-  const particulars: [string, string, boolean][] = [
-    [`Wallet  •  ${subjectChain}`, doc.subject?.address ?? doc.earner, true],
-    ...(doc.subject ? ([["Signer  •  Solana", doc.earner, true]] as [string, string, boolean][]) : []),
-    ["Statement account", doc.account, true],
-    ["Record", `Solana ${doc.cluster}, program ${short(doc.programId, 6)}`, false],
-    ["Valuation", `${titleCase(cur.name)}, at CoinGecko market prices on the date of each receipt`, false],
-  ];
+  const subjectChain = chainName(doc.subject?.chain ?? doc.chain ?? "solana");
+  const pay = v.report?.payment;
+  const particulars: [string, string, boolean][] = isReport
+    ? [
+        [`Wallet  •  ${subjectChain}`, doc.earner, true],
+        ["Report id", doc.account, true],
+        ["Ownership", "Not attested. The wallet's owner did not sign this report", false],
+        ...(pay ? ([["Purchased", `${pay.asset} on Solana ${doc.cluster}, transaction ${short(pay.signature, 8)}`, false]] as [string, string, boolean][]) : []),
+        ["Valuation", `${titleCase(cur.name)}, at CoinGecko market prices on the date of each receipt`, false],
+      ]
+    : [
+        [`Wallet  •  ${subjectChain}`, doc.subject?.address ?? doc.earner, true],
+        ...(doc.subject ? ([["Signer  •  Solana", doc.earner, true]] as [string, string, boolean][]) : []),
+        ["Statement account", doc.account, true],
+        ["Record", `Solana ${doc.cluster}, program ${short(doc.programId, 6)}`, false],
+        ["Valuation", `${titleCase(cur.name)}, at CoinGecko market prices on the date of each receipt`, false],
+      ];
   for (const [l, val, isMono] of particulars) {
     label(page, l, M, y);
     text(page, val, M + 150, y - 0.5, isMono ? 8.2 : 8.8, isMono ? F.mono : F.regular, INK);
@@ -410,7 +424,7 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
   page.drawImage(qr, { x: M, y: fy - 16 - q, width: q, height: q });
   const tx = M + q + 18;
   let ty = fy - 22;
-  label(page, "Verify this statement", tx, ty, { color: INK });
+  label(page, isReport ? "Verify this report" : "Verify this statement", tx, ty, { color: INK });
   ty -= 12;
   text(page, verifyUrl.replace(/^https?:\/\//, ""), tx, ty, 7.2, F.mono, GREEN);
   ty -= 16;
@@ -418,20 +432,30 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
   ty -= 11;
   text(page, v.computedHash ?? "", tx, ty, 6.6, F.mono, INK2);
   ty -= 16;
-  const sigs: [string, string][] = [
-    [doc.subject ? "Signed by the earner (Solana)" : "Signed by the earner", short(doc.earner, 6)],
-    ["Countersigned by Doxxi", short(doc.issuer, 6)],
-  ];
+  const sigs: [string, string][] = isReport
+    ? [
+        ["Signed by Doxxi", short(doc.issuer, 6)],
+        ["Issuer signature", short(v.report?.issuerSignature ?? "", 6)],
+      ]
+    : [
+        [doc.subject ? "Signed by the earner (Solana)" : "Signed by the earner", short(doc.earner, 6)],
+        ["Countersigned by Doxxi", short(doc.issuer, 6)],
+      ];
   sigs.forEach(([l, k], i) => {
     const x = tx + i * 150;
     label(page, l, x, ty);
     text(page, k, x, ty - 11, 7, F.mono, INK2);
   });
-  if (state.note) text(page, state.note, tx + 300, ty - 6, 9, F.serifItalic, state.color);
+  if (state.note)
+    wrap(state.note, F.serifItalic, 9, W - M - (tx + 300)).forEach((ln, i) => text(page, ln, tx + 300, ty - 6 - i * 11 + (ln === state.note ? 0 : 5), 9, F.serifItalic, state.color));
 
   const fine = wrap(
-    "Doxxi computed every figure from public chain data and CoinGecko prices; none was typed in by the earner. The earner's wallet signed this statement, " +
-      "the Doxxi issuer key countersigned it, and the fingerprint above is recorded on Solana, so any change to the statement breaks the match. " +
+    (isReport
+      ? "This is a third-party report: Doxxi prepared it from public chain data and CoinGecko prices for whoever requested it. It shows what the wallet received; " +
+        "it does not show who owns or controls the wallet, and the wallet's owner has not reviewed or signed it. The Doxxi issuer key signed the fingerprint above, " +
+        "so any change to the report breaks the signature. For proof of ownership, ask the wallet's owner for a Doxxi income statement. "
+      : "Doxxi computed every figure from public chain data and CoinGecko prices; none was typed in by the earner. The earner's wallet signed this statement, " +
+        "the Doxxi issuer key countersigned it, and the fingerprint above is recorded on Solana, so any change to the statement breaks the match. ") +
       "Price grade A is a CoinGecko listed-coin price at receipt; B, C and D are CoinGecko onchain pool prices (liquidity above $50k, $5k to $50k, below $5k). " +
       "Payer confirmed means the paying wallet signed an onchain confirmation; known payer, a recognised treasury or multisig. Own-wallet transfers, swaps, NFTs, dust and round-trips are excluded.",
     F.light,
@@ -445,7 +469,7 @@ export async function renderStatementPdf(v: Verdict): Promise<Uint8Array> {
   pages.forEach((p, i) => {
     microtext(p, 30);
     label(p, `Page ${i + 1} of ${pages.length}`, W - M, 20, { align: "right", size: 5.6 });
-    label(p, "doxxi  •  verified onchain income", M, 20, { size: 5.6 });
+    label(p, isReport ? "doxxi  •  third-party wallet report" : "doxxi  •  verified onchain income", M, 20, { size: 5.6 });
   });
   return pdf.save();
 }

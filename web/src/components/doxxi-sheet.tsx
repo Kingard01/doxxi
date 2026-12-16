@@ -3,7 +3,7 @@ import { shortAddr } from "@/lib/constants";
 import type { Trust } from "@/lib/types";
 import { TRUST_META } from "./ui";
 
-export type StampKind = "verified" | "demo" | "anchored-demo" | "tampered" | "revoked" | "draft";
+export type StampKind = "verified" | "demo" | "anchored-demo" | "tampered" | "revoked" | "draft" | "report";
 
 const STAMPS: Record<StampKind, { top: string; main: string; bottom: string; color: string }> = {
   verified: { top: "Verified", main: "ON SOLANA", bottom: "hash matches chain", color: "text-stamp" },
@@ -12,6 +12,7 @@ const STAMPS: Record<StampKind, { top: string; main: string; bottom: string; col
   tampered: { top: "Altered", main: "NO MATCH", bottom: "differs from chain", color: "text-alert" },
   revoked: { top: "Withdrawn", main: "REVOKED", bottom: "by the earner", color: "text-alert" },
   draft: { top: "Draft", main: "UNSIGNED", bottom: "not yet anchored", color: "text-ink-3" },
+  report: { top: "Third-party", main: "REPORT", bottom: "owner not attested", color: "text-ink-2" },
 };
 
 export interface DoxxiRow {

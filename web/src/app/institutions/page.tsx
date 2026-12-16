@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PRICES_USDC, usd } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "For institutions" };
 
@@ -128,13 +129,14 @@ export default function InstitutionsPage() {
       <section className="mx-auto grid max-w-7xl gap-6 px-5 pb-24 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="card p-6 sm:p-8">
           <h2 className="type-wide text-[1.6rem]">Integrate it</h2>
-          <p className="mt-3 max-w-lg text-ink-2">Run the same checks from your own systems. Pay per request in USDC with no contract, or use a monthly API key.</p>
+          <p className="mt-3 max-w-lg text-ink-2">Run the same checks from your own systems. Pay per request in USDC or SOL with no contract, or use a monthly API key.</p>
           <div className="mt-6 overflow-x-auto">
             <table className="w-full min-w-[460px] text-sm">
               <tbody>
                 {[
-                  ["Income threshold", "Pass or fail per month against your minimum — amounts never disclosed", "$0.10"],
-                  ["Income report", "Totals, monthly breakdown, trust mix, confidence score", "$0.25"],
+                  ["Income threshold", "Pass or fail per month against your minimum — amounts never disclosed", usd(PRICES_USDC.threshold)],
+                  ["Income report", "Totals, monthly breakdown, trust mix, confidence score", usd(PRICES_USDC.income)],
+                  ["Wallet report (PDF)", "Printable third-party report for any wallet, signed by Doxxi", usd(PRICES_USDC.report)],
                   ["Statement check", "Verdict for a statement an applicant shared", "Free"],
                 ].map(([a, b, c]) => (
                   <tr key={a} className="border-t border-line align-top">

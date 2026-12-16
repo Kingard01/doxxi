@@ -1,3 +1,4 @@
+import type { ChainId } from "./chains";
 import { summarize } from "./classify";
 import type { IncomeLine, StatementDocument, StatementLine, StatementSubject } from "./types";
 
@@ -54,6 +55,8 @@ export interface BuildDocInput {
   currency: string;
   lines: IncomeLine[];
   generatedAt: number;
+  /** Paid third-party reports only. */
+  report?: { chain: ChainId };
 }
 
 export function buildDocument(i: BuildDocInput): StatementDocument {
@@ -109,5 +112,6 @@ export function buildDocument(i: BuildDocInput): StatementDocument {
       confirmedCount: s.confirmedCount,
     },
     methodology: METHODOLOGY,
+    ...(i.report ? { kind: "report" as const, chain: i.report.chain } : {}),
   };
 }
