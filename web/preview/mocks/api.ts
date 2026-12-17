@@ -3,7 +3,7 @@
 import { Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import { Buffer } from "buffer";
 import { applySelections, classify, monthsInPeriod, summarize, type ConfirmationHit, type Selection } from "@/lib/classify";
-import { issueStatementIx, programId, statementPda } from "@/lib/program";
+import { STATEMENT_PRICE, issueStatementIx, programId, statementPda } from "@doxxi/sdk";
 import { confidenceScore, scoreLabel } from "@/lib/score";
 import { buildDocument, hashDocument, hexToBytes } from "@/lib/statement";
 import type { IncomeLine, PriceQuote, RawTransfer, StatementDocument, Trust } from "@/lib/types";
@@ -88,8 +88,13 @@ async function createStatement(b: ScanParams & { selections?: Record<string, Sel
     generatedAt: Math.floor(Date.now() / 1000),
   });
   const hash = await hashDocument(doc);
+  const mint = Keypair.generate().publicKey;
+  const treasury = Keypair.generate().publicKey;
   const tx = new Transaction({ feePayer: earner, recentBlockhash: rand32() }).add(
-    issueStatementIx(earner, issuer.publicKey, {
+    await issueStatementIx({
+      admin: issuer.publicKey,
+      user: earner,
+      price: STATEMENT_PRICE,
       statementId,
       periodStart: BigInt(b.from),
       periodEnd: BigInt(b.to),
@@ -98,6 +103,8 @@ async function createStatement(b: ScanParams & { selections?: Record<string, Sel
       lineCount: doc.totals.lineCount,
       confirmedCount: doc.totals.confirmedCount,
       docHash: hexToBytes(hash),
+      mint,
+      treasury,
     }),
   );
   tx.partialSign(issuer);

@@ -1,11 +1,9 @@
 import "server-only";
-import { Connection, PublicKey } from "@solana/web3.js";
 import { CHAINS, isEvm, type ChainId } from "@/lib/chains";
 import { classify, summarize, type ConfirmationHit } from "@/lib/classify";
-import { confirmationPda, decodeConfirmation } from "@/lib/program";
-import { CATEGORIES, type IncomeLine, type RawTransfer, type ScanResult } from "@/lib/types";
+import { type IncomeLine, type RawTransfer, type ScanResult } from "@/lib/types";
 import registry from "@/data/known-payers.json";
-import { env, historyProvider, liveDataAvailable, livePricesAvailable } from "./config";
+import { historyProvider, liveDataAvailable, livePricesAvailable } from "./config";
 import { demoFlows, demoPricer } from "./demo";
 import { EvmHistoryError, fetchEvmFlows } from "./evm-history";
 import { fetchWalletFlows } from "./helius";
@@ -41,34 +39,6 @@ export function validatePeriod(from: number, to: number) {
   if (to > now + 86400) throw new ScanError(400, "`to` cannot be in the future");
 }
 
-/** Look up onchain payer confirmations for candidate transfers (on the statement cluster). */
-export async function lookupConfirmations(address: string, transfers: RawTransfer[]): Promise<Map<string, ConfirmationHit>> {
-  const out = new Map<string, ConfirmationHit>();
-  const cands = transfers.filter((t) => t.to === address);
-  if (cands.length === 0) return out;
-  const conn = new Connection(env.rpcUrl, "confirmed");
-  const pdas = cands.map((t) => confirmationPda(new PublicKey(t.from), t.signature));
-  for (let i = 0; i < pdas.length; i += 100) {
-    const infos = await conn.getMultipleAccountsInfo(pdas.slice(i, i + 100));
-    infos.forEach((info, j) => {
-      if (!info) return;
-      const t = cands[i + j];
-      const c = decodeConfirmation(info.data);
-      if (!c || c.earner !== address || c.payer !== t.from || c.signature !== t.signature || c.mint !== t.mint) return;
-      // Amount must match within 0.5% (guards against confirming a different transfer in the same tx).
-      const raw = BigInt(t.rawAmount);
-      const diff = c.amount > raw ? c.amount - raw : raw - c.amount;
-      if (raw > BigInt(0) && diff * BigInt(200) > raw) return;
-      out.set(t.signature, {
-        address: pdas[i + j].toBase58(),
-        payer: c.payer,
-        category: CATEGORIES.find((x) => x.code === c.category)?.id ?? "other",
-      });
-    });
-  }
-  return out;
-}
-
 function knownPayerMap(): Map<string, string> {
   return new Map(Object.entries((registry as { payers: Record<string, string> }).payers));
 }
@@ -97,12 +67,6 @@ export async function scanIncome(p: ScanParams): Promise<ScanOutput> {
     incoming = d.incoming;
     outgoing = d.outgoing;
     confirmations = d.confirmations;
-    // Confirmations made from the /confirm demo are real devnet accounts — merge them in when reachable.
-    try {
-      for (const [sig, hit] of await lookupConfirmations(p.address, incoming)) confirmations.set(sig, hit);
-    } catch {
-      /* RPC unavailable: fixture confirmations only */
-    }
     knownPayers = new Map([...knownPayers, ...d.knownPayers]);
     d.ownWallets.forEach((w) => own.add(w));
     pricer = demoPricer(p.currency);
@@ -122,18 +86,8 @@ export async function scanIncome(p: ScanParams): Promise<ScanOutput> {
     warnings.push(...(flows.warnings ?? []));
     incoming = flows.incoming;
     outgoing = flows.outgoing;
-    if (evm) {
-      // Payer confirmations are Solana accounts keyed by Solana transfers; EVM income has none.
-      confirmations = new Map();
-    } else {
-      try {
-        confirmations = await lookupConfirmations(p.address, incoming);
-      } catch (e) {
-        warnings.push("Could not read payer confirmations right now; all lines shown as unconfirmed.");
-        console.warn("confirmation lookup failed", e);
-        confirmations = new Map();
-      }
-    }
+    // The program does not store a confirmation account per transfer.
+    confirmations = new Map();
     // Price the most frequent mints first; skip NFTs. Long-tail spam beyond the cap is left unpriced.
     const counts = new Map<string, number>();
     for (const t of [...incoming, ...outgoing]) if (!(t.decimals === 0 && t.amount === 1)) counts.set(t.mint, (counts.get(t.mint) ?? 0) + 1);

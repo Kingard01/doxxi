@@ -1,0 +1,749 @@
+{
+  "address": "2CKsUNmVfyCFszNAqyZ7vydU2643Voa9EopBUbmi415E",
+  "metadata": {
+    "name": "doxxi",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Doxxi: verifiable income statements on Solana"
+  },
+  "instructions": [
+    {
+      "name": "initialize_config",
+      "docs": [
+        "One-time setup. The signer must be the program upgrade authority and becomes `config.admin`."
+      ],
+      "discriminator": [
+        208,
+        127,
+        21,
+        1,
+        194,
+        190,
+        196,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "program",
+          "address": "2CKsUNmVfyCFszNAqyZ7vydU2643Voa9EopBUbmi415E"
+        },
+        {
+          "name": "program_data"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "InitializeConfigArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "issue_statement",
+      "docs": [
+        "Admin sets the statement and the USDC price. The user co-signs, which accepts that price.",
+        "Creates the statement and transfers that USDC to the treasury in the same instruction."
+      ],
+      "discriminator": [
+        128,
+        225,
+        109,
+        54,
+        75,
+        42,
+        138,
+        204
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "user",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "statement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  97,
+                  116,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              },
+              {
+                "kind": "arg",
+                "path": "args.statement_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "user_token_account",
+          "writable": true
+        },
+        {
+          "name": "treasury_token_account",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "IssueStatementArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "revoke_statement",
+      "docs": [
+        "The user marks their statement revoked. This does not return the USDC already paid."
+      ],
+      "discriminator": [
+        227,
+        246,
+        98,
+        107,
+        119,
+        102,
+        24,
+        143
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "signer": true,
+          "relations": [
+            "statement"
+          ]
+        },
+        {
+          "name": "statement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  97,
+                  116,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              },
+              {
+                "kind": "account",
+                "path": "statement.statement_id",
+                "account": "Statement"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "update_config",
+      "docs": [
+        "Admin replaces issuer, treasury, and the USDC mint. Does not change `admin` or the bump."
+      ],
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "UpdateConfigArgs"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Statement",
+      "discriminator": [
+        202,
+        2,
+        247,
+        46,
+        97,
+        244,
+        139,
+        209
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "ConfigUpdated",
+      "discriminator": [
+        40,
+        241,
+        230,
+        122,
+        11,
+        19,
+        198,
+        194
+      ]
+    },
+    {
+      "name": "StatementIssued",
+      "discriminator": [
+        15,
+        203,
+        79,
+        34,
+        185,
+        162,
+        216,
+        254
+      ]
+    },
+    {
+      "name": "StatementRevoked",
+      "discriminator": [
+        64,
+        68,
+        72,
+        226,
+        249,
+        63,
+        75,
+        156
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidPeriod",
+      "msg": "period_end must be after period_start"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidCurrency",
+      "msg": "currency must be a 3-letter uppercase ISO code"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidCounts",
+      "msg": "confirmed_count cannot exceed line_count"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidHash",
+      "msg": "doc_hash cannot be empty"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidPrice",
+      "msg": "price must be positive"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidPaymentConfig",
+      "msg": "issuer, treasury, and payment mint must be set"
+    },
+    {
+      "code": 6006,
+      "name": "Unauthorized",
+      "msg": "unauthorized"
+    },
+    {
+      "code": 6007,
+      "name": "AlreadyRevoked",
+      "msg": "statement already revoked"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidMint",
+      "msg": "invalid mint"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidUserAta",
+      "msg": "invalid user token account"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidReceiverAta",
+      "msg": "invalid treasury token account"
+    },
+    {
+      "code": 6011,
+      "name": "InsufficientBalance",
+      "msg": "insufficient balance"
+    },
+    {
+      "code": 6012,
+      "name": "WrongTreasury",
+      "msg": "treasury does not match config"
+    }
+  ],
+  "types": [
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "payment_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "payment_mint",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializeConfigArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "payment_mint",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "IssueStatementArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "statement_id",
+            "type": "u64"
+          },
+          {
+            "name": "period_start",
+            "type": "i64"
+          },
+          {
+            "name": "period_end",
+            "type": "i64"
+          },
+          {
+            "name": "currency",
+            "type": "string"
+          },
+          {
+            "name": "total_minor",
+            "type": "u64"
+          },
+          {
+            "name": "line_count",
+            "type": "u16"
+          },
+          {
+            "name": "confirmed_count",
+            "type": "u16"
+          },
+          {
+            "name": "doc_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Statement",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "payment_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "statement_id",
+            "type": "u64"
+          },
+          {
+            "name": "period_start",
+            "type": "i64"
+          },
+          {
+            "name": "period_end",
+            "type": "i64"
+          },
+          {
+            "name": "total_minor",
+            "type": "u64"
+          },
+          {
+            "name": "line_count",
+            "type": "u16"
+          },
+          {
+            "name": "confirmed_count",
+            "type": "u16"
+          },
+          {
+            "name": "doc_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "paid_at",
+            "type": "i64"
+          },
+          {
+            "name": "revoked",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          },
+          {
+            "name": "currency",
+            "docs": [
+              "ISO-4217 code, e.g. \"NGN\". Variable-length, so it stays last."
+            ],
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StatementIssued",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "statement",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "statement_id",
+            "type": "u64"
+          },
+          {
+            "name": "doc_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "total_minor",
+            "type": "u64"
+          },
+          {
+            "name": "currency",
+            "type": "string"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "payment_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "paid_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StatementRevoked",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "statement",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateConfigArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "payment_mint",
+            "type": "pubkey"
+          }
+        ]
+      }
+    }
+  ]
+}

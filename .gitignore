@@ -10,7 +10,10 @@ id.json
 **/.config/solana/
 
 # ── Solana / Anchor build output ──────────────────────
-target/
+# `target/` holds binaries. The IDL and the generated types are the local SDK source, so they stay tracked.
+target/*
+!target/idl/
+!target/types/
 test-ledger/
 .anchor/
 

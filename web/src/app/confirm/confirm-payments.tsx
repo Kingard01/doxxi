@@ -1,33 +1,26 @@
 "use client";
 
-import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { PublicKey, Transaction } from "@solana/web3.js";
+import { useWallet } from "@solana/wallet-adapter-react";
 import { useState } from "react";
 import { Notice, TrustBadge } from "@/components/ui";
 import { WalletButton } from "@/components/wallet-button";
-import { explorerTx, shortAddr } from "@/lib/constants";
+import { shortAddr } from "@/lib/constants";
 import { formatMoney } from "@/lib/currencies";
-import { confirmPaymentIx } from "@/lib/program";
 import { CATEGORIES, type Category, type IncomeLine } from "@/lib/types";
 
-const PER_TX = 5;
-
 export function ConfirmPayments() {
-  const { publicKey, signAllTransactions, sendTransaction } = useWallet();
-  const { connection } = useConnection();
+  const { publicKey } = useWallet();
   const [earner, setEarner] = useState("");
   const [demo, setDemo] = useState(false);
   const [lines, setLines] = useState<IncomeLine[] | null>(null);
   const [picked, setPicked] = useState<Record<string, Category>>({});
-  const [busy, setBusy] = useState<"find" | "sign" | null>(null);
+  const [busy, setBusy] = useState<"find" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string[] | null>(null);
 
   async function find(e: React.FormEvent) {
     e.preventDefault();
     if (!publicKey) return;
     setError(null);
-    setDone(null);
     setBusy("find");
     try {
       const to = Math.floor(Date.now() / 1000);
@@ -47,57 +40,12 @@ export function ConfirmPayments() {
     }
   }
 
-  async function confirm() {
-    if (!publicKey || !lines) return;
-    const chosen = lines.filter((l) => picked[l.id]);
-    setBusy("sign");
-    setError(null);
-    try {
-      const { blockhash } = await connection.getLatestBlockhash("confirmed");
-      const txs: Transaction[] = [];
-      for (let i = 0; i < chosen.length; i += PER_TX) {
-        const tx = new Transaction({ feePayer: publicKey, recentBlockhash: blockhash });
-        for (const l of chosen.slice(i, i + PER_TX)) {
-          tx.add(
-            confirmPaymentIx(publicKey, {
-              signature: l.signature,
-              earner: new PublicKey(earner.trim()),
-              mint: new PublicKey(l.mint),
-              amount: BigInt(l.rawAmount),
-              category: CATEGORIES.find((c) => c.id === picked[l.id])!.code,
-            }),
-          );
-        }
-        txs.push(tx);
-      }
-      const sigs: string[] = [];
-      if (signAllTransactions) {
-        const signed = await signAllTransactions(txs);
-        for (const s of signed) sigs.push(await connection.sendRawTransaction(s.serialize()));
-      } else {
-        for (const t of txs) sigs.push(await sendTransaction(t, connection));
-      }
-      await Promise.all(sigs.map((s) => connection.confirmTransaction(s, "confirmed")));
-      setDone(sigs);
-      setLines((ls) => ls?.map((l) => (picked[l.id] ? { ...l, trust: "payer_confirmed", category: picked[l.id] } : l)) ?? null);
-      setPicked({});
-    } catch (e) {
-      const msg = (e as Error).message;
-      setError(/reject|denied|cancel/i.test(msg) ? "You cancelled the signature in your wallet." : msg);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  const count = Object.keys(picked).length;
-
   if (!publicKey) {
     return (
       <div className="card max-w-xl p-8">
         <h2 className="type-wide text-xl">Connect the wallet you paid from</h2>
         <p className="mt-2 text-ink-2">
-          Confirmations are tied to the paying wallet, so only the real payer can make one. Multisig? Connect a member wallet
-          of a Squads vault and propose it there.
+          USDC is collected when the statement is issued. This page lists transfers from the connected wallet.
         </p>
         <div className="mt-6">
           <WalletButton className="btn btn-primary" />
@@ -130,19 +78,6 @@ export function ConfirmPayments() {
           <Notice tone="error">{error}</Notice>
         </div>
       )}
-      {done && (
-        <div className="mt-6 max-w-3xl">
-          <Notice>
-            Confirmed. These payments now count as payer-confirmed on any statement the earner issues.{" "}
-            {done.map((s) => (
-              <a key={s} className="ml-1 underline" href={explorerTx(s)} target="_blank" rel="noreferrer">
-                {shortAddr(s, 5)}
-              </a>
-            ))}
-          </Notice>
-        </div>
-      )}
-
       {lines && (
         <div className="mt-8">
           {lines.length === 0 ? (
@@ -211,12 +146,8 @@ export function ConfirmPayments() {
                   </tbody>
                 </table>
               </div>
-              <div className="mt-5 flex flex-wrap items-center gap-4">
-                <button className="btn btn-stamp h-12 px-6" disabled={count === 0 || busy !== null} onClick={confirm}>
-                  {busy === "sign" && <span className="spinner" aria-hidden />}
-                  {count === 0 ? "Select payments to confirm" : `Confirm ${count} ${count === 1 ? "payment" : "payments"}`}
-                </button>
-                <span className="text-sm text-ink-2">Each confirmation stores a small record on Solana, about 0.0022 SOL in rent.</span>
+              <div className="mt-5">
+                <Notice>USDC is collected when the statement is issued. This program has no separate confirmation instruction.</Notice>
               </div>
             </>
           )}

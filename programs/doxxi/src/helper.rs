@@ -1,43 +1,11 @@
-use anchor_lang::prelude::*;
-
-use crate::error::DoxxiError;
-
 pub const CONFIG_SEED: &[u8] = b"config";
 pub const STATEMENT_SEED: &[u8] = b"statement";
-pub const CONFIRMATION_SEED: &[u8] = b"confirmation";
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq)]
-#[derive(InitSpace)]
-pub enum Category {
-    Salary,
-    Bounty,
-    Grant,
-    Freelance,
-    Reimbursement,
-    Other,
-}
+/// Classic USDC uses 6 decimals on both devnet and mainnet.
+pub const USDC_DECIMALS: u8 = 6;
 
-impl Category {
-    pub fn from_u8(value: u8) -> Result<Self> {
-        match value {
-            0 => Ok(Category::Salary),
-            1 => Ok(Category::Bounty),
-            2 => Ok(Category::Grant),
-            3 => Ok(Category::Freelance),
-            4 => Ok(Category::Reimbursement),
-            5 => Ok(Category::Other),
-            _ => Err(error!(DoxxiError::InvalidCategory)),
-        }
-    }
+/// ISO-4217 alphabetic code length.
+pub const CURRENCY_LEN: usize = 3;
 
-    pub fn to_u8(self) -> u8 {
-        match self {
-            Category::Salary => 0,
-            Category::Bounty => 1,
-            Category::Grant => 2,
-            Category::Freelance => 3,
-            Category::Reimbursement => 4,
-            Category::Other => 5,
-        }
-    }
-}
+/// Spare bytes so a later field can be added without resizing the account.
+pub const RESERVED_LEN: usize = 64;

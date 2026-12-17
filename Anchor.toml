@@ -1,19 +1,18 @@
 [toolchain]
-anchor_version = "0.31.1"
+anchor_version = "1.2.2"
 
 [features]
 resolution = true
 skip-lint = false
 
 [programs.devnet]
-doxxi = "4wgdwTc4vtwjNiejXbu5FuK1BZ8DhEMBQJ23mJ7xoofj"
+doxxi = "2CKsUNmVfyCFszNAqyZ7vydU2643Voa9EopBUbmi415E"
 
 [programs.localnet]
 doxxi = "4wgdwTc4vtwjNiejXbu5FuK1BZ8DhEMBQJ23mJ7xoofj"
 
-[registry]
-url = "https://api.apr.dev"
-
 [provider]
 cluster = "devnet"
-wallet = "~/.config/solana/id.json"
+wallet = "~/.config/solana/newAdmin.json"
+
+[hooks]

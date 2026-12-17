@@ -17,7 +17,8 @@ export const PUBLIC_RPC_URL =
   process.env.NEXT_PUBLIC_RPC_URL?.trim() ||
   (PUBLIC_CLUSTER === "mainnet-beta" ? "https://api.mainnet-beta.solana.com" : "https://api.devnet.solana.com");
 
-export const PROGRAM_ID = process.env.NEXT_PUBLIC_DOXXI_PROGRAM_ID?.trim() || "8gz1ZNjvACSnVn1zJbQPgYFx7mqhUKnbjBz7SunGoTDz";
+/** Must match `address` in target/idl/doxxi.json. `@doxxi/sdk` builds instructions for this program. */
+export const PROGRAM_ID = process.env.NEXT_PUBLIC_DOXXI_PROGRAM_ID?.trim() || "2CKsUNmVfyCFszNAqyZ7vydU2643Voa9EopBUbmi415E";
 
 export function explorerTx(sig: string, cluster: string = PUBLIC_CLUSTER): string {
   return `https://explorer.solana.com/tx/${sig}${cluster === "mainnet-beta" ? "" : `?cluster=${cluster}`}`;

@@ -3,10 +3,10 @@ import { Connection, PublicKey, Transaction } from "@solana/web3.js";
 import { recoverMessageAddress } from "viem";
 import { CHAINS, isEvm, ownershipMessage } from "@/lib/chains";
 import { applySelections, type Selection } from "@/lib/classify";
-import { decodeStatement, issueStatementIx, statementPda, type StatementAccount } from "@/lib/program";
+import { STATEMENT_PRICE, decodeStatement, fetchConfig, issueStatementIx, programId, statementPda, type StatementAccount } from "@doxxi/sdk";
 import { buildDocument, hashDocument, hexToBytes } from "@/lib/statement";
 import type { StatementDocument, StatementSubject, StoredStatement } from "@/lib/types";
-import { env, issuerKeypair, programPk } from "./config";
+import { env, issuerKeypair } from "./config";
 import { scanIncome, ScanError, type ScanParams } from "./scan";
 import { store } from "./store";
 
@@ -64,17 +64,17 @@ export async function createStatement(p: ScanParams, selections: Record<string, 
   if (lines.length > 2000) throw new ScanError(400, "Too many lines for one statement (max 2,000)");
 
   const earner = new PublicKey(earnerAddress);
-  const issuer = issuerKeypair();
+  const admin = issuerKeypair();
   const statementId = randomU64();
-  const account = statementPda(earner, statementId, programPk()).toBase58();
+  const account = statementPda(earner, statementId).toBase58();
   const doc = buildDocument({
     statementId,
     account,
-    programId: env.programId,
+    programId: programId().toBase58(),
     cluster: env.cluster,
     earner: earnerAddress,
     subject,
-    issuer: issuer?.publicKey.toBase58() ?? "unconfigured",
+    issuer: admin?.publicKey.toBase58() ?? "unconfigured",
     dataSource: scan.dataSource,
     from: p.from,
     to: p.to,
@@ -86,26 +86,36 @@ export async function createStatement(p: ScanParams, selections: Record<string, 
 
   let transaction: string | null = null;
   let status: StoredStatement["status"] = "demo";
-  if (issuer) {
+  if (admin) {
+    if (env.programId !== programId().toBase58()) {
+      throw new ScanError(500, `NEXT_PUBLIC_DOXXI_PROGRAM_ID must be ${programId().toBase58()}`);
+    }
     const conn = new Connection(env.rpcUrl, "confirmed");
-    const ix = issueStatementIx(
-      earner,
-      issuer.publicKey,
-      {
-        statementId,
-        periodStart: BigInt(p.from),
-        periodEnd: BigInt(p.to),
-        currency: p.currency,
-        totalMinor: BigInt(doc.totals.totalMinor),
-        lineCount: doc.totals.lineCount,
-        confirmedCount: doc.totals.confirmedCount,
-        docHash: hexToBytes(hash),
-      },
-      programPk(),
-    );
+    const config = await fetchConfig(conn).catch(() => {
+      throw new ScanError(503, "Doxxi config is not initialized");
+    });
+    if (!config.admin.equals(admin.publicKey)) {
+      throw new ScanError(500, "DOXXI_ISSUER_SECRET is not the config admin, so it cannot co-sign issue_statement");
+    }
+    const ix = await issueStatementIx({
+      admin: admin.publicKey,
+      user: earner,
+      price: STATEMENT_PRICE,
+      statementId,
+      periodStart: BigInt(p.from),
+      periodEnd: BigInt(p.to),
+      currency: p.currency,
+      totalMinor: BigInt(doc.totals.totalMinor),
+      lineCount: doc.totals.lineCount,
+      confirmedCount: doc.totals.confirmedCount,
+      docHash: hexToBytes(hash),
+      mint: config.paymentMint,
+      treasury: config.treasury,
+    });
     const { blockhash } = await conn.getLatestBlockhash("confirmed");
+    // The user pays the network fee. The admin account pays the statement rent and must sign.
     const tx = new Transaction({ feePayer: earner, recentBlockhash: blockhash }).add(ix);
-    tx.partialSign(issuer);
+    tx.partialSign(admin);
     transaction = tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64");
     status = "draft";
   }
@@ -123,7 +133,7 @@ export async function loadStatement(account: string): Promise<StoredStatement | 
 export async function fetchOnchain(account: string): Promise<StatementAccount | null> {
   const conn = new Connection(env.rpcUrl, "confirmed");
   const info = await conn.getAccountInfo(new PublicKey(account));
-  if (!info || !info.owner.equals(programPk())) return null;
+  if (!info || !info.owner.equals(programId())) return null;
   return decodeStatement(info.data);
 }
 
@@ -155,12 +165,14 @@ export interface Verdict {
   document: StatementDocument | null;
   storedHash: string | null;
   computedHash: string | null;
-  onchain: (Omit<StatementAccount, "statementId" | "totalMinor"> & { statementId: string; totalMinor: string }) | null;
+  onchain: (Omit<StatementAccount, "statementId" | "totalMinor" | "price"> & { statementId: string; totalMinor: string; price: string }) | null;
   txSignature: string | null;
 }
 
 const serializeOnchain = (o: StatementAccount | null): Verdict["onchain"] =>
-  o ? { ...o, statementId: o.statementId.toString(), totalMinor: o.totalMinor.toString() } : null;
+  o
+    ? { ...o, statementId: o.statementId.toString(), totalMinor: o.totalMinor.toString(), price: o.price.toString() }
+    : null;
 
 /**
  * Verify a statement. If `document` is supplied (uploaded by a verifier) it is checked instead of our stored copy —
@@ -200,7 +212,12 @@ export async function verifyStatement(account: string, document?: StatementDocum
     };
   }
 
-  const issuer = issuerKeypair()?.publicKey.toBase58();
+  let treasury = "";
+  try {
+    treasury = (await fetchConfig(new Connection(env.rpcUrl, "confirmed"))).treasury.toBase58();
+  } catch {
+    treasury = "";
+  }
   const checks: Check[] = [
     { id: "anchored", label: "Anchored onchain", ok: true, detail: `Account owned by Doxxi program ${env.programId}` },
     {
@@ -209,12 +226,12 @@ export async function verifyStatement(account: string, document?: StatementDocum
       ok: computedHash === onchain.docHash,
       detail: computedHash === onchain.docHash ? onchain.docHash : `onchain ${onchain.docHash.slice(0, 16)}… vs document ${computedHash?.slice(0, 16)}…`,
     },
-    { id: "earner", label: "Earner signed the statement", ok: !!doc && doc.earner === onchain.earner, detail: onchain.earner },
+    { id: "earner", label: "Earner signed the statement", ok: !!doc && doc.earner === onchain.user, detail: onchain.user },
     {
-      id: "issuer",
-      label: "Valuation co-signed by the Doxxi issuer",
-      ok: issuer ? onchain.issuer === issuer : doc?.issuer === onchain.issuer,
-      detail: onchain.issuer,
+      id: "payment",
+      label: "USDC was paid to the configured treasury",
+      ok: treasury !== "" && onchain.treasury === treasury && onchain.price > BigInt(0),
+      detail: `${onchain.price} base units to ${onchain.treasury}`,
     },
     {
       id: "totals",
@@ -237,7 +254,7 @@ export async function verifyStatement(account: string, document?: StatementDocum
   if (doc?.dataSource === "demo")
     checks.push({ id: "data", label: "Built from live chain data", ok: false, detail: "Demo data — for demonstration only" });
 
-  const core = checks.filter((c) => ["hash", "earner", "issuer", "totals", "ownership"].includes(c.id));
+  const core = checks.filter((c) => ["hash", "earner", "payment", "totals", "ownership"].includes(c.id));
   const status: VerdictStatus = onchain.revoked ? "revoked" : core.every((c) => c.ok) ? "valid" : "tampered";
   return { ...base, status, checks };
 }

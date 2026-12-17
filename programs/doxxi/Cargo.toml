@@ -15,11 +15,28 @@ cpi = ["no-entrypoint"]
 no-entrypoint = []
 no-idl = []
 no-log-ix-name = []
-idl-build = ["anchor-lang/idl-build"]
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
 anchor-debug = []
 
 [dependencies]
 anchor-lang = "1.2.0"
-
+anchor-spl = "1.2.0"
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))', 'cfg(feature, values("anchor-debug", "custom-heap", "custom-panic"))'] }
+
+[dev-dependencies]
+anchor-lang = "1.2.2"
+mollusk-svm = "0.18"
+mollusk-svm-account = "0.18"
+mollusk-svm-programs-token = "0.18"
+solana-account = "5"
+# Exact pins: newer 4.5 Agave crates do not match Mollusk 0.18's SVM types.
+solana-bpf-loader-program = "=4.4.0"
+solana-compute-budget = "=4.4.0"
+solana-instruction = "4"
+solana-message = "=5.0.0"
+solana-program-error = "3"
+solana-program-runtime = "=4.4.0"
+solana-pubkey = "4.1"
+solana-svm = "=4.4.0"
+solana-system-program = "=4.4.0"
